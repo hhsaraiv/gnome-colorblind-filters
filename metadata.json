@@ -8,12 +8,13 @@
     "47",
     "48",
     "49",
-    "50"
+    "50",
+    "51"
   ],
   "url": "https://github.com/G-dH/gnome-colorblind-filters",
   "donations": {
     "buymeacoffee": "georgdh"
   },
   "uuid": "colorblind-filters@G-dH.github.com",
-  "version-name": "50.0"
+  "version-name": "51.0"
 }

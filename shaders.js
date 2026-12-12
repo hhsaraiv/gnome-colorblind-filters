@@ -11,6 +11,25 @@
 
 import GObject from 'gi://GObject';
 import Clutter from 'gi://Clutter';
+import Cogl from 'gi://Cogl';
+
+// GNOME 51 (Mutter 51) removed ClutterShaderEffect.set_shader_source() and the
+// get_static_shader_source() vfunc; shaders must now be provided as a CoglSnippet
+// through the get_static_snippet() vfunc.
+const USE_SNIPPET = !Clutter.ShaderEffect.prototype.set_shader_source;
+
+// The shader sources below define a `void main()`. For snippets, rename it and
+// put it into the global declarations, then replace the fragment hook with a call.
+function _makeSnippet(source) {
+    const decl = source.replace(/void\s+main\s*\(\s*\)/, 'void cbf_effect_main()');
+    const snippet = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, decl, null);
+    snippet.set_replace('cbf_effect_main();\n');
+    return snippet;
+}
+
+const STATIC_SOURCE_VFUNC = USE_SNIPPET
+    ? 'vfunc_get_static_snippet'
+    : 'vfunc_get_static_shader_source';
 
 export const   DesaturateEffect = GObject.registerClass(
 class DesaturateEffect extends Clutter.DesaturateEffect {
@@ -25,9 +44,6 @@ class InversionEffect extends Clutter.ShaderEffect {
     _init(properties) {
         super._init();
         this.updateEffect(properties);
-
-        this._source = ShaderLib.getInversion();
-        this.set_shader_source(this._source);
     }
 
     updateEffect(properties) {
@@ -35,8 +51,9 @@ class InversionEffect extends Clutter.ShaderEffect {
         this.queue_repaint();
     }
 
-    vfunc_get_static_shader_source() {
-        return this._source;
+    [STATIC_SOURCE_VFUNC]() {
+        const source = ShaderLib.getInversion();
+        return USE_SNIPPET ? _makeSnippet(source) : source;
     }
 
     vfunc_paint_target(...args) {
@@ -52,9 +69,6 @@ class ColorMixerEffect extends Clutter.ShaderEffect {
         super._init();
         // 0 - GRB, 1 - BRG
         this.updateEffect(properties);
-
-        this._source = ShaderLib.getChannelMix();
-        this.set_shader_source(this._source);
     }
 
     updateEffect(properties) {
@@ -63,8 +77,9 @@ class ColorMixerEffect extends Clutter.ShaderEffect {
         this.queue_repaint();
     }
 
-    vfunc_get_static_shader_source() {
-        return this._source;
+    [STATIC_SOURCE_VFUNC]() {
+        const source = ShaderLib.getChannelMix();
+        return USE_SNIPPET ? _makeSnippet(source) : source;
     }
 
     vfunc_paint_target(...args) {
@@ -81,9 +96,6 @@ class DaltonismEffect extends Clutter.ShaderEffect {
         super._init();
 
         this.updateEffect(properties);
-
-        this._source = ShaderLib.getDaltonism();
-        this.set_shader_source(this._source);
     }
 
     updateEffect(properties) {
@@ -92,8 +104,9 @@ class DaltonismEffect extends Clutter.ShaderEffect {
         this.queue_repaint();
     }
 
-    vfunc_get_static_shader_source() {
-        return this._source;
+    [STATIC_SOURCE_VFUNC]() {
+        const source = ShaderLib.getDaltonism();
+        return USE_SNIPPET ? _makeSnippet(source) : source;
     }
 
     vfunc_paint_target(...args) {
